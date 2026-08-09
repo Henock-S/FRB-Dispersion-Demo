@@ -18,7 +18,7 @@
 
 clear; clc; close all;
 
-%% --- Parameters ---
+%% Parameters
 f_low   = 400;      % MHz, bottom of band (CHIME-like: 400-800 MHz)
 f_high  = 800;      % MHz, top of band
 n_chan  = 256;       % number of frequency channels
@@ -28,26 +28,26 @@ true_DM = 300;        % pc/cm^3, the dispersion measure we will inject
 
 k_DM = 4148.808;     % dispersion constant, s*MHz^2*cm^3/pc
 
-%% --- Set up frequency and time axes ---
+%% set up freq and time
 freqs = linspace(f_low, f_high, n_chan);   % MHz, one per channel
 t = 0:1/fs:t_total;                        % seconds
 n_time = length(t);
 
-%% --- Build a clean (undispersed) reference pulse ---
-% A short Gaussian pulse, centered near the start of the window, that we
-% will delay differently in each frequency channel.
+%% Clean Undispersed Pulse creation
+% A short Gaussian pulse, centered near the start of the window delayed
+% differently in each channel.
 pulse_center = 0.05;   % seconds
 pulse_width  = 0.001;  % seconds
 
 clean_pulse = exp(-(t - pulse_center).^2 / (2 * pulse_width^2));
 
-%% --- Disperse it: shift the pulse in each channel per the DM formula ---
+%% Dispersion per DM formula
 dynamic_spectrum = zeros(n_chan, n_time);
 noise_level = 0.3;
 
 for i = 1:n_chan
     f = freqs(i);
-    % delay of this channel relative to f_high (the highest, "arrives first")
+    % delay relative to f_high
     delay = k_DM * true_DM * (1/f^2 - 1/f_high^2);
     delay_samples = round(delay * fs);
 
@@ -55,7 +55,7 @@ for i = 1:n_chan
     dynamic_spectrum(i, :) = shifted + noise_level * randn(1, n_time);
 end
 
-%% --- Plot the dispersed pulse ("waterfall plot") ---
+%% Plot waterfall
 figure('Position', [100 100 1000 800]);
 
 subplot(3,1,1);
@@ -65,7 +65,7 @@ xlabel('Time (s)'); ylabel('Frequency (MHz)');
 title(sprintf('Dispersed pulse (injected DM = %d pc/cm^3)', true_DM));
 colorbar;
 
-%% --- Brute-force dedispersion search ---
+%% Brute-force dedispersion search
 % Try a range of trial DMs. For each, shift every channel back by the
 % predicted delay and sum across frequency. The trial DM that produces
 % the sharpest, highest peak is our best estimate of the true DM.
@@ -99,7 +99,7 @@ for k = 1:length(trial_DMs)
     end
 end
 
-%% --- Plot dedispersion search results ---
+%% Plot results
 subplot(3,1,2);
 plot(trial_DMs, snr_vs_DM, 'LineWidth', 1.5);
 hold on;
